@@ -1,0 +1,28 @@
+version: 1
+frontend:
+  phases:
+    preBuild:
+      commands:
+        # Node 22 matches .nvmrc and package.json engines.
+        # Amplify console: also set the build image Node.js version to 22.
+        - nvm install 22
+        - nvm use 22
+        - node -v
+        - npm ci
+    build:
+      commands:
+        # Amplify exposes console env vars to the build, not to the Next.js
+        # server runtime. Writing them into .env.production makes NOTION_TOKEN
+        # and NOTION_DATABASE_ID available to SSR, ISR, and the image proxy.
+        # `|| true` keeps preview builds working when the vars are unset
+        # (the site then serves the local sample posts).
+        - env | grep -E '^(NOTION_|NEXT_PUBLIC_)' >> .env.production || true
+        - npm run build
+  artifacts:
+    baseDirectory: .next
+    files:
+      - "**/*"
+  cache:
+    paths:
+      - node_modules/**/*
+      - .next/cache/**/*
